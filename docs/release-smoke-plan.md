@@ -27,6 +27,6 @@ If any of steps 1-9 fails and cannot be explained within a few minutes, return t
 
 ## Record per release
 
-| Date | Published commit or build | DEPLOYED_URL | Checked by | Steps 1-10 result | Notes |
-| ---- | ------------------------- | ------------ | ---------- | ----------------- | ----- |
-|      |                           |              |            |                   |       |
+| Date       | Published commit or build | DEPLOYED_URL                                                               | Checked by                                                       | Steps 1-10 result                                                          | Notes                                                                                                                                                         |
+| ---------- | ------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-25 | d476de9                   | https://konrad-doroboty-ai.netlify.app (deploy `6b2e785bfc4715dd1523da62`) | Claude Code, automated browser run with PostHog requests blocked | Steps 1-8 and 10 passed; step 9: PostHog requests only, plus a CSP message | The message comes from the script Netlify adds to production pages; the draft deploy of the same files had none. Rollback target: `6af821ccae9d7a3ca51421b5`. |
