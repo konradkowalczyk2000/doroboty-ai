@@ -191,6 +191,12 @@
   font-size: 12px;
   line-height: 1.6;
 }
+.application-answer > .application-help ~ div {
+  margin-top: 24px;
+}
+.application-answer > div > .error-message {
+  margin-top: 10px;
+}
 .application-consent {
   display: flex;
   align-items: flex-start;

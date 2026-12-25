@@ -65,6 +65,8 @@ for (const [name, filename] of [
     await page
       .getByLabel("Dlaczego pasujesz do tej roli?")
       .fill("Mam doświadczenie w rozwoju produktów i automatyzacji obsługi zgłoszeń.");
+    for (const question of [/^Opisz jedno wdrożenie narzędzia z AI/, /^Kto korzystał z tego/])
+      await page.getByLabel(question).fill("Przygotowałem proces i sprawdziłem wynik z zespołem.");
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
     await page.getByRole("link", { name: "AI Operations Specialist", exact: true }).click();
@@ -166,6 +168,37 @@ test("another company cannot see or change a candidate application", async ({ pa
   await expect(page.getByRole("link", { name: "Marek Nowak", exact: true })).toHaveCount(0);
   await page.goto("/#/app/kandydaci/application-example");
   await expect(page.getByRole("heading", { name: "Nie znaleziono strony" })).toBeVisible();
+});
+test("default scenario shows the own-work card and scope answers without an import", async ({
+  page,
+}) => {
+  await choose(page, "Karolina Wiśniewska");
+  await page.goto("/#/app/kandydaci");
+  await expect(page.getByLabel("Co kandydat zrobił sam")).toHaveCount(3);
+  await page.getByRole("link", { name: "Paweł Nowak", exact: true }).click();
+  const card = page.getByRole("region", { name: "Co kandydat zrobił sam" });
+  await expect(card.locator("blockquote")).toHaveCount(3);
+  await expect(card).toContainText("Warto zapytać:");
+  await expect(page.locator(".scope-answers dt")).toHaveCount(2);
+  await page.getByRole("tab", { name: "Oryginał", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Oryginał", exact: true })).toContainText(
+    "Integrację napisali inżynierowie.",
+  );
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+  const accessibility = await new AxeBuilder({ page }).include(".recruiting-record").analyze();
+  expect(accessibility.violations).toEqual([]);
+  await page.goto("/#/app/kandydaci/application-example-jolanta");
+  await expect(card).toContainText("Brak w tekście");
+  await choose(page, "Paweł Nowak");
+  await page.goto("/#/app/aplikacje/application-example-pawel");
+  await expect(page.locator(".scope-answers dt")).toHaveCount(2);
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Oryginał", exact: true })).toHaveCount(0);
 });
 test("candidate withdrawal is confirmed and terminal", async ({ page }) => {
   await application(page);

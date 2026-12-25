@@ -34,7 +34,7 @@ describe("coherent browser scenario", () => {
     };
     expect(() => transition(s, input, time)).toThrow("Zatwierdź");
     expect(() => transition(submitted(), { ...input, consent: true }, time)).toThrow("już wysłana");
-    expect(s.applications).toHaveLength(1);
+    expect(s.applications).toEqual(initialState().applications);
   });
   it("preserves approved sources while profile and notes evolve", () => {
     const s = submitted();
@@ -140,6 +140,22 @@ describe("coherent browser scenario", () => {
     ).toThrow();
   });
 });
+describe("default scenario examples", () => {
+  it("shows the own-work card and answered scope questions to one employer without an import", () => {
+    const s = initialState();
+    const employer = s.people.find((x) => x.id === "employer-brightlabs")!;
+    expect(s.applications.every((a) => a.companyId === employer.companyId)).toBe(true);
+    expect(s.applications.every((a) => a.ownWorkCard && a.rawAnswer !== a.answer)).toBe(true);
+    expect(s.applications.some((a) => a.ownWorkCard?.contribution.quote === null)).toBe(true);
+    const asked = s.jobs.filter((job) => job.screeningQuestionIds?.length);
+    expect(asked).toHaveLength(1);
+    const answered = s.applications.filter((a) => a.scopeAnswers?.length);
+    expect(answered.map((a) => a.jobId)).toEqual([asked[0].id]);
+    expect(answered[0].scopeAnswers?.map((x) => x.questionId)).toEqual(
+      asked[0].screeningQuestionIds,
+    );
+  });
+});
 describe("own-work card", () => {
   const raw = "Sam zbudowałem prototyp w jeden weekend. Używał go tylko jeden dział.";
   function withCard(quote: string | null) {
@@ -169,7 +185,13 @@ describe("own-work card", () => {
     expect(() => stateSchema.parse(noOriginal)).toThrow();
   });
   it("keeps older saves without a card valid", () => {
-    expect(() => stateSchema.parse(initialState())).not.toThrow();
+    const s = initialState();
+    for (const application of s.applications) {
+      delete application.rawAnswer;
+      delete application.ownWorkCard;
+      delete application.scopeAnswers;
+    }
+    expect(() => stateSchema.parse(s)).not.toThrow();
   });
 });
 describe("recruiter scope questions", () => {

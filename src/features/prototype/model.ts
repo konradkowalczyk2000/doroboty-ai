@@ -2,6 +2,7 @@ import { z } from "zod";
 import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
 import type { JobWithCompany } from "@/features/jobs/types";
+import { demoApplications, demoScopeQuestions } from "./demo-applications";
 import { findScopeQuestion, MAX_SCOPE_QUESTIONS } from "./scope-questions";
 
 const id = z
@@ -277,25 +278,39 @@ export function initialState(): State {
     saved: [],
     drafts: [],
   });
-  const bob = state.people.find((x) => x.id === "candidate-marek")!;
-  const job = state.jobs[0];
-  state.applications.push({
-    id: "application-example",
-    candidateId: bob.id,
-    jobId: job.id,
-    companyId: job.companyId,
-    jobTitle: job.title,
-    candidateName: bob.name,
-    cv: bob.cv,
-    answer:
-      "Pracowałem nad automatyzacją obsługi zgłoszeń. Poprowadziłem badania z użytkownikami i wdrożenie, które skróciło czas odpowiedzi o 25%. Chętnie opowiem o decyzjach i ograniczeniach tego projektu.",
-    sourceNotes: "",
-    generatedAnswer: "",
-    score: bob.exampleScore,
-    summary: bob.exampleSummary,
-    stage: "submitted",
-    events: [{ stage: "submitted", at: "2026-11-02T09:00:00.000Z", note: "" }],
-  });
+  const jobBySlug = (slug: string) => state.jobs.find((x) => x.slug === slug)!;
+  jobBySlug(demoScopeQuestions.jobSlug).screeningQuestionIds = [...demoScopeQuestions.questionIds];
+  for (const demo of demoApplications) {
+    const candidate = state.people.find((x) => x.id === demo.candidateId)!;
+    const job = jobBySlug(demo.jobSlug);
+    state.applications.push({
+      id: demo.id,
+      candidateId: candidate.id,
+      jobId: job.id,
+      companyId: job.companyId,
+      jobTitle: job.title,
+      candidateName: candidate.name,
+      cv: candidate.cv,
+      answer: demo.answer,
+      sourceNotes: "",
+      generatedAnswer: "",
+      ...(demo.scopeAnswers
+        ? {
+            scopeAnswers: demo.scopeAnswers.map(({ questionId, answer }) => ({
+              questionId,
+              question: findScopeQuestion(questionId)!.text,
+              answer,
+            })),
+          }
+        : {}),
+      rawAnswer: demo.rawAnswer,
+      ownWorkCard: demo.ownWorkCard,
+      score: candidate.exampleScore,
+      summary: candidate.exampleSummary,
+      stage: "submitted",
+      events: [{ stage: "submitted", at: demo.at, note: "" }],
+    });
+  }
   return stateSchema.parse(state);
 }
 export function publishedJobs(state: State): JobWithCompany[] {
